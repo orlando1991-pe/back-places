@@ -2,8 +2,8 @@ import * as placeService from "../services/place.service.js";
 
 export const getPlaces = async (req, res) => {
   try {
-    const places = await placeService.getPlaces(req.query);
-    res.json(places);
+    const result = await placeService.getPlaces(req.query);
+    res.json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
