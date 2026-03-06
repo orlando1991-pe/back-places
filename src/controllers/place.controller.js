@@ -17,3 +17,21 @@ export const getPlaceById = async (req, res) => {
     res.status(404).json({ error: error.message });
   }
 };
+
+export const getTrendingPlaces = async (req, res) => {
+  try {
+
+    const places = await placeService.getTrendingPlaces();
+
+    res.json({
+      data: places
+    });
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+};

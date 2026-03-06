@@ -1,6 +1,35 @@
 import { pool } from "../config/database.js";
 
-export const findPlaces = async ({ search, page = 1, limit = 8 }) => {
+export const findTrendingPlaces = async (limit = 4) => {
+
+  const query = `
+  SELECT 
+      p.id,
+      p.name,
+      p.description,
+      r.name as region,
+      c.name as category,
+      COALESCE(AVG(rev.rating),0)::numeric(2,1) as avg_rating,
+      COUNT(DISTINCT rev.id) as total_reviews,
+      ARRAY_AGG(DISTINCT pi.image_url) as images
+  FROM places p
+  JOIN regions r ON p.region_id = r.id
+  JOIN categories c ON p.category_id = c.id
+  LEFT JOIN reviews rev ON rev.place_id = p.id
+  LEFT JOIN place_images pi ON pi.place_id = p.id
+  GROUP BY p.id, r.name, c.name
+  ORDER BY avg_rating DESC, total_reviews DESC
+  LIMIT $1
+  `;
+
+  const result = await pool.query(query, [limit]);
+
+  return result.rows;
+};
+
+
+export const findPlaces = async ({ search, category, page = 1, limit = 8 }) => {
+
     const offset = (page - 1) * limit;
 
     const values = [];
@@ -9,8 +38,13 @@ export const findPlaces = async ({ search, page = 1, limit = 8 }) => {
     let filter = "WHERE 1=1";
 
     if (search) {
-    filter += ` AND p.name ILIKE $${count++}`;
-    values.push(`%${search}%`);
+        filter += ` AND p.name ILIKE $${count++}`;
+        values.push(`%${search}%`);
+    }
+
+    if (category) {
+        filter += ` AND c.name = $${count++}`;
+        values.push(category);
     }
 
     const query = `
@@ -39,10 +73,13 @@ export const findPlaces = async ({ search, page = 1, limit = 8 }) => {
 
     const data = await pool.query(query, values);
 
-    // Total count
     const totalQuery = `
-    SELECT COUNT(1) FROM places p ${filter}
+    SELECT COUNT(1) 
+    FROM places p
+    JOIN categories c ON p.category_id = c.id
+    ${filter}
     `;
+
     const total = await pool.query(totalQuery, values.slice(0, count - 2));
 
     return {

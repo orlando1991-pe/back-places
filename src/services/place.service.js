@@ -21,3 +21,9 @@ export const getPlaceById = async (id) => {
 
   return place;
 };
+
+export const getTrendingPlaces = async () => {
+
+  return await placeRepository.findTrendingPlaces();
+
+};

@@ -11,6 +11,6 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/api/places", placeRoutes);
+app.use("/api", placeRoutes);
 
 export default app;
